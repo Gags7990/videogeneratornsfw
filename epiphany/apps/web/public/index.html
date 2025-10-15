@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Epiphany – AI art and video studio with diffusion, editing, and explainability">
+  <meta name="theme-color" content="#0b0b0d">
+  <title>Epiphany AI Art Studio — Home</title>
+  <link rel="icon" href="epiphany.gif" type="image/gif">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Fonts: Poppins (UI), Satisfy (logo-ish), Merriweather (academic), Metal Mania (heavy metal) -->
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,700;1,700&family=Metal+Mania&family=Poppins:wght@400;500;600&family=Satisfy&display=swap" rel="stylesheet">
+
+  <!-- Inline splash CSS -->
+  <style>
+    .splash{position:fixed;inset:0;background:#000;display:grid;place-items:center;z-index:9999}
+    .splash-logo{width:80vw;height:auto;opacity:0}
+    .splash-veil{position:absolute;inset:0;background:#000;opacity:.99;pointer-events:none;transition:opacity 3s ease}
+    .splash.show .splash-logo{opacity:1}
+    .splash.fade .splash-veil{opacity:0}
+    .splash.done{opacity:0;transition:opacity .3s ease;pointer-events:none}
+    @media (prefers-reduced-motion:reduce){.splash-veil{transition:none}.splash.done{transition:none}}
+
+    /* Header logo & spacing */
+    .brand-logo{height:36px;width:auto;object-fit:contain}
+    .brand{min-width:220px}
+
+    /* Toasts */
+    #toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:99999}
+    .toast{background:#151517;border:1px solid #3a3a40;color:#e6e6ea;padding:10px 12px;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,0.4);min-width:220px;max-width:360px;}
+    .toast.error{border-color:#5c1f1f;background:#1a0f10;color:#ffd7d7}
+  </style>
+</head>
+<body class="theme-dark">
+
+  <!-- Splash Overlay -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <img src="epiphany.gif" alt="Epiphany" class="splash-logo" />
+    <div class="splash-veil"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="epiphany.gif" alt="Epiphany AI Art Studio" class="brand-logo">
+      <span id="apiVersion" style="margin-left:8px;color:#a4a4ad;font-size:12px;"></span>
+    </div>
+    <nav class="menubar" aria-label="Main menu">
+      <ul>
+        <li>File</li><li>Edit</li><li>Image</li><li>Layer</li><li>Select</li>
+        <li>Filter</li><li>View</li><li>Window</li><li>Help</li>
+        <li><a href="/health" style="color:inherit;text-decoration:none">Health</a></li>
+        <li><a href="/gallery" style="color:inherit;text-decoration:none">Gallery</a></li>
+        <li><a href="/events" style="color:inherit;text-decoration:none">Events</a></li>
+        <li><a href="/assets" style="color:inherit;text-decoration:none">Assets</a></li>
+        <li><a href="/metrics" style="color:inherit;text-decoration:none">Metrics</a></li>
+        <li><a href="/queues" style="color:inherit;text-decoration:none">Queues</a></li>
+        <li><a href="/errors" style="color:inherit;text-decoration:none">Errors</a></li>
+        <li><a href="/about" style="color:inherit;text-decoration:none">About</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <div id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <main class="workspace">
+    <!-- Left toolbar (aesthetic) -->
+    <aside class="tools">
+      <button class="tool" title="Move (V)"><svg viewBox="0 0 24 24"><path d="M12 2l4 6h-3v8h-2V8H8l4-6zM4 14h4v2H4v4H2v-4H-2v-2h4v-4h2v4z"/></svg></button>
+      <button class="tool" title="Marquee (M)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke="currentColor" fill="none" stroke-dasharray="2 2"/></svg></button>
+      <button class="tool" title="Lasso (L)"><svg viewBox="0 0 24 24"><path d="M5 7c4-4 14 0 12 5s-10 6-12 3 2-4 6-3" fill="none" stroke="currentColor"/></svg></button>
+      <button class="tool" title="Brush (B)"><svg viewBox="0 0 24 24"><path d="M18 3l3 3-9 9H9V12l9-9zM7 14c1 0 2 1 2 2 0 2-2 4-4 4-1 0-2-1-2-2 0-2 2-4 4-4z"/></svg></button>
+      <button class="tool" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M16 3l5 5-9 9H7L2 12l9-9h5zM7 17h15v2H7z"/></svg></button>
+      <button class="tool" title="Gradient (G)">
+        <svg viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FF007A"/><stop offset="50%" stop-color="#7A00FF"/><stop offset="100%" stop-color="#FF6A00"/></linearGradient></defs><rect x="4" y="4" width="16" height="16" fill="url(#g)" stroke="currentColor"/></svg>
+      </button>
+      <button class="tool" title="Text (T)"><svg viewBox="0 0 24 24"><path d="M4 5h16v2h-7v12h-2V7H4z"/></svg></button>
+      <button class="tool" title="Zoom (Z)"><svg viewBox="0 0 24 24"><path d="M10 18a8 8 0 1 1 5.3-14.1L22 10.6l-1.4 1.4-6.7-6.7A6 6 0 1 0 10 16v2z"/></svg></button>
+    </aside>
+
+    <!-- Center: Image Generation Panel -->
+    <section class="gen-panel">
+      <div class="panel-header">
+        <h2 class="logo-script">Create</h2>
+
+        <!-- Mode Slider: Safe (0) — Research (1) — NSFW (2) -->
+        <div class="mode-slider" data-mode="0">
+          <div class="mode-labels">
+            <button type="button" class="lbl safe" data-set="0">Safe</button>
+            <button type="button" class="lbl research" data-set="1">Research</button>
+            <button type="button" class="lbl nsfw" data-set="2">NSFW</button>
+          </div>
+          <input id="modeRange" class="range" type="range" min="0" max="2" step="1" value="0" />
+          <div class="ticks"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <label class="field-label">Prompt</label>
+      <textarea class="prompt" rows="3" placeholder="Describe the image you want… e.g., 'cinematic portrait, rim lighting, neon city at night'"></textarea>
+
+      <!-- 3-column dropdowns -->
+      <div class="grid-3wide">
+        <div>
+          <label class="field-label" for="styleSelect">Style Preset</label>
+          <select class="select" id="styleSelect">
+            <option>— None —</option>
+            <option>Cinematic</option>
+            <option>Noir</option>
+            <option>Watercolor</option>
+            <option>Low Poly</option>
+            <option>Poster Art</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="arSelect">Aspect Ratio</label>
+          <select class="select" id="arSelect">
+            <option>1:1 (1024×1024)</option>
+            <option>16:9</option>
+            <option>9:16</option>
+            <option>3:2</option>
+            <option>2:3</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="modelSelect">Model</label>
+          <select class="select" id="modelSelect">
+            <option>SDXL Base</option>
+            <option>SDXL Refiner</option>
+            <option>Photoreal XL</option>
+            <option>Anime XL</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Steps / CFG / Seed on one row -->
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="stepsInput">Steps</label>
+          <input id="stepsInput" type="number" class="input" value="28" min="4" max="80">
+        </div>
+        <div>
+          <label class="field-label" for="cfgInput">CFG</label>
+          <input id="cfgInput" type="number" class="input" value="6.5" min="1" max="14" step="0.5">
+        </div>
+        <div>
+          <label class="field-label" for="seedInput">Seed</label>
+          <input id="seedInput" type="number" class="input" placeholder="random">
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:8px;padding:8px">
+        <div style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input id="cnEnable" type="checkbox" />
+            <label for="cnEnable" class="field-label" style="margin:0">ControlNet</label>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label class="field-label" for="cnType" style="margin:0">Type</label>
+            <select id="cnType" class="select"><option value="canny">Canny</option><option value="depth">Depth</option><option value="pose">Pose</option></select>
+            <label class="field-label" for="cnStrength" style="margin:0">Strength</label>
+            <input id="cnStrength" type="range" min="0" max="1" step="0.05" value="1" />
+            <span id="cnStrengthVal" style="font-size:12px;color:#a4a4ad;width:28px;text-align:right">1.0</span>
+          </div>
+        </div>
+        <div style="color:#a4a4ad;font-size:12px;margin-top:6px">Uses Init Image as the control image when enabled.</div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="initFile">Init Image (optional)</label>
+          <input id="initFile" type="file" accept="image/*" class="input" />
+          <div id="initPreviewWrap" style="margin-top:6px;display:flex;gap:6px;align-items:center">
+            <img id="initPreview" alt="Init preview" style="width:72px;height:72px;object-fit:cover;border:1px solid #26262a;border-radius:6px;display:none" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="maskFile">Mask (optional)</label>
+          <input id="maskFile" type="file" accept="image/*" class="input" />
+          <div id="maskPreviewWrap" style="margin-top:6px;display:flex;gap:6px;align-items:center">
+            <img id="maskPreview" alt="Mask preview" style="width:72px;height:72px;object-fit:cover;border:1px solid #26262a;border-radius:6px;display:none" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="i2iStrength">Img2Img Strength</label>
+          <input id="i2iStrength" type="range" min="0.05" max="0.99" step="0.01" value="0.60" />
+          <div style="font-size:12px;color:#a4a4ad">Strength: <span id="i2iStrengthVal">0.60</span></div>
+        </div>
+      </div>
+
+      <div id="overlayPreviewWrap" class="card" style="margin-top:8px;padding:8px;display:none">
+        <div class="panel-title" style="margin-bottom:6px">Mask Overlay Preview</div>
+        <canvas id="overlayCanvas" width="256" height="256" style="width:256px;height:256px;border:1px solid #26262a;border-radius:6px"></canvas>
+        <div id="overlayHint" style="color:#a4a4ad;font-size:12px;margin-top:6px">Init + Mask composited preview</div>
+      </div>
+
+      <div class="actions">
+        <button id="btnGenerate" class="btn-gradient">Generate</button>
+        <button class="btn-ghost" id="btnGenerateVideo">Generate Video</button>
+        <button class="btn-ghost" id="btnEnhance">Enhance Prompt</button>
+        <button class="btn-ghost" id="btnRandomSeed">Randomize Seed</button>
+      </div>
+      <div class="grid-3" style="margin-top:8px">
+        <div>
+          <label class="field-label" for="fpsSelect">FPS</label>
+          <select id="fpsSelect" class="select"><option>12</option><option>24</option></select>
+        </div>
+        <div>
+          <label class="field-label" for="resSelect">Resolution</label>
+          <select id="resSelect" class="select"><option>576p</option><option>720p</option></select>
+        </div>
+        <div>
+          <label class="field-label" for="durationSelect">Duration</label>
+          <select id="durationSelect" class="select"><option>4</option><option>8</option><option>12</option></select>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:8px">
+        <div>
+          <label class="field-label" for="videoSourceFile">Video Source (optional)</label>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+            <input id="videoUseInit" type="checkbox" />
+            <label for="videoUseInit" style="font-size:12px;color:#a4a4ad">Use Init as source</label>
+          </div>
+          <input id="videoSourceFile" type="file" accept="image/*" class="input" />
+        </div>
+        <div>
+          <label class="field-label" for="videoStylize">Stylize</label>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+            <input id="videoStylize" type="checkbox" />
+            <span style="font-size:12px;color:#a4a4ad">Apply stylization to input/video</span>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="videoModelSelect">Video Model</label>
+          <select id="videoModelSelect" class="select"><option value="svd">SVD</option><option value="modelscope-t2v">ModelScope</option></select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Result & History -->
+    <aside class="result-panel" id="resultPanel">
+      <div class="panel card">
+        <div class="panel-title">Result</div>
+        <div class="panel-body result-body" id="resultBody">
+          <!-- Preloaded output -->
+          <div id="resultStack" style="position:relative;display:inline-block">
+            <img id="resultImg" class="result-img" src="gen-ai.gif" alt="Generated result">
+            <img id="explainOverlay" alt="Explain heatmap" style="position:absolute;inset:0;mix-blend-mode:overlay;opacity:0;pointer-events:none;display:none;border-radius:12px" />
+          </div>
+        </div>
+        <div class="result-meta" id="resultMeta">
+          <span class="chip">Mode: <strong id="metaMode">Safe</strong></span>
+          <span class="chip">AR: <strong id="metaAR">1:1 (1024×1024)</strong></span>
+          <span class="chip">Steps: <strong id="metaSteps">28</strong></span>
+          <span class="chip">CFG: <strong id="metaCFG">6.5</strong></span>
+          <span class="chip">Seed: <strong id="metaSeed">random</strong></span>
+          <span class="chip" id="metaCaption" style="display:none;">Caption: <strong></strong></span>
+          <label style="margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#a4a4ad">
+            <input id="nsfwBlurToggle" type="checkbox" checked /> Blur NSFW
+          </label>
+          <label style="margin-left:8px;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#a4a4ad">
+            <input id="explainToggle" type="checkbox" /> Explain
+          </label>
+          <input id="explainOpacity" type="range" min="0" max="1" step="0.05" value="0.6" style="width:90px" />
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div class="panel-title">History</div>
+        <div class="panel-body">
+          <ul class="history-list">
+            <li class="history-item">No generations yet</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Splash timing script (immediate 3s fade-in, 3s hold) -->
+  <script>
+    const once = false; // set true to show only once per session
+    (function runSplash(){
+      const splash = document.getElementById('splash');
+      if (!splash) return;
+      if (once && sessionStorage.getItem('sawSplash') === '1') { splash.remove(); return; }
+      if (once) sessionStorage.setItem('sawSplash', '1');
+      splash.classList.add('show');
+      requestAnimationFrame(() => splash.classList.add('fade'));
+      setTimeout(() => { splash.classList.add('done'); setTimeout(() => splash.remove(), 350); }, 6000);
+    })();
+  </script>
+
+  <script>
+    function showToast(msg, opts){
+      try{
+        const wrap = document.getElementById('toasts'); if (!wrap) return;
+        const div = document.createElement('div');
+        div.className = 'toast' + (opts && opts.type === 'error' ? ' error' : '');
+        div.textContent = String(msg || '');
+        wrap.appendChild(div);
+        setTimeout(()=>{ try{ div.remove() }catch(_){} }, (opts && opts.durationMs) || 3500);
+      }catch(_){ }
+    }
+  </script>
+
+  <script>
+    (function enableDnD(){
+      const initEl = document.getElementById('initFile');
+      const maskEl = document.getElementById('maskFile');
+      const initPreview = document.getElementById('initPreview');
+      const maskPreview = document.getElementById('maskPreview');
+      const overlayWrap = document.getElementById('overlayPreviewWrap');
+      const overlayCanvas = document.getElementById('overlayCanvas');
+      const ctx = overlayCanvas ? overlayCanvas.getContext('2d') : null;
+      function fileToUrl(file){ return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=()=>resolve(fr.result); fr.onerror=reject; fr.readAsDataURL(file); }); }
+      async function syncPreviews(){
+        try{
+          const initF = (initEl && initEl.files && initEl.files[0]) ? initEl.files[0] : null;
+          const maskF = (maskEl && maskEl.files && maskEl.files[0]) ? maskEl.files[0] : null;
+          if (initF) { const u = await fileToUrl(initF); initPreview.src = String(u); initPreview.style.display='block'; } else { initPreview.style.display='none'; }
+          if (maskF) { const u = await fileToUrl(maskF); maskPreview.src = String(u); maskPreview.style.display='block'; } else { maskPreview.style.display='none'; }
+          if (ctx) {
+            ctx.clearRect(0,0,overlayCanvas.width, overlayCanvas.height);
+            if (initF) {
+              const img = new Image(); img.src = initPreview.src; await img.decode();
+              const w = overlayCanvas.width, h = overlayCanvas.height;
+              ctx.drawImage(img, 0, 0, w, h);
+              if (maskF) {
+                const m = new Image(); m.src = maskPreview.src; await m.decode();
+                ctx.globalAlpha = 0.45;
+                ctx.drawImage(m, 0, 0, w, h);
+                ctx.globalAlpha = 1;
+              }
+            }
+            overlayWrap.style.display = (initF && maskF) ? 'block' : 'none';
+          }
+        }catch(_){ /* ignore */ }
+      }
+      function prevent(e){ e.preventDefault(); e.stopPropagation(); }
+      ['dragenter','dragover','dragleave','drop'].forEach(ev => document.addEventListener(ev, prevent, false));
+      document.addEventListener('dragover', () => document.body.classList.add('dragging'), false);
+      document.addEventListener('dragleave', () => document.body.classList.remove('dragging'), false);
+      document.addEventListener('drop', (e) => {
+        document.body.classList.remove('dragging');
+        const dt = e.dataTransfer; if (!dt || !dt.files || !dt.files.length) return;
+        const file = dt.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        if (e.shiftKey && maskEl) {
+          const d = new DataTransfer(); d.items.add(file); maskEl.files = d.files;
+        } else if (initEl) {
+          const d = new DataTransfer(); d.items.add(file); initEl.files = d.files;
+        }
+        syncPreviews();
+      }, false);
+      initEl?.addEventListener('change', syncPreviews);
+      maskEl?.addEventListener('change', syncPreviews);
+    })();
+  </script>
+
+  <script>
+    (async function showVersion(){
+      try{
+        const r = await fetch('/api/proxy/v1/version');
+        if (!r.ok) return;
+        const j = await r.json();
+        const el = document.getElementById('apiVersion');
+        if (el && j && j.version) el.textContent = `v${j.version}`;
+      }catch(_){ }
+    })();
+  </script>
+
+  <!-- Mode slider + meta wiring & smooth scroll -->
+  <script>
+    const modeSlider = document.querySelector('.mode-slider');
+    const modeRange  = document.getElementById('modeRange');
+    const modeBtns   = document.querySelectorAll('.mode-labels .lbl');
+
+    const metaMode = document.getElementById('metaMode');
+    const metaAR   = document.getElementById('metaAR');
+    const metaSteps= document.getElementById('metaSteps');
+    const metaCFG  = document.getElementById('metaCFG');
+    const metaSeed = document.getElementById('metaSeed');
+
+    const arSelect = document.getElementById('arSelect');
+    const stepsInp = document.getElementById('stepsInput');
+    const cfgInp   = document.getElementById('cfgInput');
+    const seedInp  = document.getElementById('seedInput');
+    const cnEnable = document.getElementById('cnEnable');
+    const cnType   = document.getElementById('cnType');
+    const cnStrength = document.getElementById('cnStrength');
+    const cnStrengthVal = document.getElementById('cnStrengthVal');
+
+    function setMode(v){
+      const n = Math.max(0, Math.min(2, parseInt(v,10) || 0));
+      modeRange.value = String(n);
+      modeSlider.setAttribute('data-mode', String(n));
+      metaMode.textContent = ['Safe','Research','NSFW'][n];
+      // window.generationMode = n; // 0,1,2 if you need it later
+    }
+
+    function updateMetaFromControls(){
+      metaAR.textContent    = arSelect.value;
+      metaSteps.textContent = stepsInp.value || '28';
+      metaCFG.textContent   = cfgInp.value || '6.5';
+      metaSeed.textContent  = seedInp.value || 'random';
+    }
+
+    modeRange.addEventListener('input', e => setMode(e.target.value));
+    modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.set)));
+    [arSelect, stepsInp, cfgInp, seedInp].forEach(el => el.addEventListener('input', updateMetaFromControls));
+    cnStrength?.addEventListener('input', () => { if (cnStrengthVal) cnStrengthVal.textContent = Number(cnStrength.value).toFixed(2) });
+    function syncCnDisabled(){
+      const on = !!(cnEnable && cnEnable.checked);
+      if (cnType) cnType.disabled = !on;
+      if (cnStrength) cnStrength.disabled = !on;
+    }
+    cnEnable?.addEventListener('change', syncCnDisabled);
+    syncCnDisabled();
+
+    // Initial meta fill
+    setMode(modeRange.value);
+    updateMetaFromControls();
+
+    // Apply query params to prefill controls
+    (function applyQuery(){
+      try{
+        const q = new URLSearchParams(location.search);
+        const p = q.get('prompt'); if (p) document.querySelector('.prompt').value = p;
+        const aspect = q.get('aspect'); if (aspect) arSelect.value = aspect;
+        const steps = q.get('steps'); if (steps) stepsInp.value = steps;
+        const cfg = q.get('cfg'); if (cfg) cfgInp.value = cfg;
+        const seed = q.get('seed'); if (seed) seedInp.value = seed;
+        const model = q.get('model'); if (model) {
+          const map = { 'sdxl-base': 'SDXL Base', 'sdxl-refiner': 'SDXL Refiner', 'photoreal-xl': 'Photoreal XL', 'anime-xl': 'Anime XL' };
+          const label = map[model] || '';
+          if (label) {
+            for (const o of (document.getElementById('modelSelect') as HTMLSelectElement).options) {
+              if (o.text === label) { (document.getElementById('modelSelect') as HTMLSelectElement).value = label; break; }
+            }
+          }
+        }
+        const style = q.get('style'); if (style) {
+          for (const o of (document.getElementById('styleSelect') as HTMLSelectElement).options) {
+            if (o.text.toLowerCase() === style.toLowerCase()) { (document.getElementById('styleSelect') as HTMLSelectElement).value = o.text; break; }
+          }
+        }
+        updateMetaFromControls();
+      }catch(_){}
+    })();
+
+    // Smooth scroll to result on "Generate"
+    document.getElementById('btnGenerate')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('resultPanel')?.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+
+    // Optional helpers
+    document.getElementById('btnRandomSeed')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const r = Math.floor(Math.random()*1e9);
+      seedInp.value = r;
+      updateMetaFromControls();
+    });
+    document.getElementById('btnEnhance')?.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try{
+        const res = await postJson(`${API_BASE}/v1/enhance`, { prompt: String(promptEl.value || '') });
+        if (res && res.promptEnhanced) {
+          promptEl.value = res.promptEnhanced;
+          updateMetaFromControls();
+        }
+      }catch(err){
+        console.error('enhance failed', err);
+      }
+    });
+    document.getElementById('btnGenerateVideo')?.addEventListener('click', async (e) => { e.preventDefault(); await onGenerateVideo(); });
+  </script>
+
+  <!-- API wiring -->
+  <script>
+    (function(){
+      const API_BASE = window.EPIPHANY_API_BASE || '/api/proxy';
+      const API_KEY = (window.EPIPHANY_API_KEY || 'dev');
+
+      const promptEl = document.querySelector('.prompt');
+      const styleEl = document.getElementById('styleSelect');
+      const modelEl = document.getElementById('modelSelect');
+      const arEl = document.getElementById('arSelect');
+      const stepsEl = document.getElementById('stepsInput');
+      const cfgEl = document.getElementById('cfgInput');
+      const seedEl = document.getElementById('seedInput');
+      const genBtn = document.getElementById('btnGenerate');
+      const genVideoBtn = document.getElementById('btnGenerateVideo');
+      const fpsSelect = document.getElementById('fpsSelect');
+      const resSelect = document.getElementById('resSelect');
+      const durationSelect = document.getElementById('durationSelect');
+      const videoUseInit = document.getElementById('videoUseInit');
+      const videoSourceFile = document.getElementById('videoSourceFile');
+      const videoStylize = document.getElementById('videoStylize');
+      const videoModelSelect = document.getElementById('videoModelSelect');
+      const initFile = document.getElementById('initFile');
+      const maskFile = document.getElementById('maskFile');
+      const resultImg = document.getElementById('resultImg');
+      const resultStack = document.getElementById('resultStack');
+      const explainOverlay = document.getElementById('explainOverlay');
+      const resultBody = document.getElementById('resultBody');
+      const resultMeta = document.getElementById('resultMeta');
+      const historyList = document.querySelector('.history-list');
+      const captionChip = document.getElementById('metaCaption');
+      const nsfwBlurToggle = document.getElementById('nsfwBlurToggle');
+      const explainToggle = document.getElementById('explainToggle');
+      const explainOpacity = document.getElementById('explainOpacity');
+      try { const saved = localStorage.getItem('nsfw_blur'); if (saved != null && nsfwBlurToggle) nsfwBlurToggle.checked = saved !== '0'; } catch {}
+      nsfwBlurToggle?.addEventListener('change', () => { try { localStorage.setItem('nsfw_blur', nsfwBlurToggle.checked ? '1' : '0') } catch {} if ((resultImg as any)._lastSafety != null) applySafetyBlur((resultImg as any)._lastSafety); });
+
+      function applySafetyBlur(safety){
+        try{
+          (resultImg as any)._lastSafety = safety;
+          const nsfw = !!(safety && ((safety.nsfw ?? safety['nsfw']) || 0) > 0);
+          const on = !!(nsfwBlurToggle && nsfwBlurToggle.checked);
+          resultImg.style.filter = on && nsfw ? 'blur(14px)' : '';
+        }catch(_){ }
+      }
+
+      async function loadExplain(explainId){
+        try{
+          const r = await fetch(`${API_BASE}/v1/explain/${encodeURIComponent(String(explainId))}`, { headers: headers() });
+          if (!r.ok) return null;
+          const j = await r.json();
+          const heat = (j && Array.isArray(j.heatmapUrls) && j.heatmapUrls[0]) ? j.heatmapUrls[0] : null;
+          if (heat && explainOverlay){ explainOverlay.src = heat; explainOverlay.style.display = 'block'; }
+          return j;
+        }catch(_){ return null }
+      }
+      function syncExplain(){
+        if (!explainOverlay) return;
+        const on = !!(explainToggle && explainToggle.checked);
+        explainOverlay.style.opacity = on ? String((explainOpacity && explainOpacity.value) || 0.6) : '0';
+      }
+      explainToggle?.addEventListener('change', syncExplain);
+      explainOpacity?.addEventListener('input', syncExplain);
+
+      const i2iStrength = document.getElementById('i2iStrength');
+      const i2iStrengthVal = document.getElementById('i2iStrengthVal');
+
+      function headers() {
+        return { 'Content-Type': 'application/json', 'X-API-Key': API_KEY };
+      }
+      async function postJson(url, body) {
+        const res = await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+        if (!res.ok) {
+          try {
+            const ra = res.headers.get('Retry-After');
+            if (res.status === 429 && ra) showToast(`Rate limited. Retry after ${ra}s`, { type: 'error' });
+            else showToast('Request failed: ' + res.status, { type:'error' });
+          } catch(_) {}
+          throw new Error('HTTP ' + res.status);
+        }
+        return res.json();
+      }
+      async function uploadInitIfAny() {
+        const f = (initFile && initFile.files && initFile.files[0]) ? initFile.files[0] : null;
+        if (!f) return null;
+        try {
+          const up = await postJson(`${API_BASE}/v1/upload-url`, { key: undefined, contentType: f.type || 'application/octet-stream' });
+          const putRes = await fetch(up.putUrl, { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+          if (!putRes.ok) throw new Error('upload failed ' + putRes.status);
+          return up.publicUrl;
+        } catch (_e) {
+          const fd = new FormData(); fd.append('file', f, f.name || 'upload.bin');
+          const r = await fetch(`${API_BASE}/v1/upload`, { method: 'POST', headers: { 'X-API-Key': API_KEY }, body: fd });
+          if (!r.ok) throw new Error('multipart failed ' + r.status);
+          const j = await r.json(); return j.url;
+        }
+      }
+
+      async function uploadMaskIfAny() {
+        const f = (maskFile && maskFile.files && maskFile.files[0]) ? maskFile.files[0] : null;
+        if (!f) return null;
+        try {
+          const up = await postJson(`${API_BASE}/v1/upload-url`, { key: undefined, contentType: f.type || 'application/octet-stream' });
+          const putRes = await fetch(up.putUrl, { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+          if (!putRes.ok) throw new Error('upload failed ' + putRes.status);
+          return up.publicUrl;
+        } catch (_e) {
+          const fd = new FormData(); fd.append('file', f, f.name || 'upload.bin');
+          const r = await fetch(`${API_BASE}/v1/upload`, { method: 'POST', headers: { 'X-API-Key': API_KEY }, body: fd });
+          if (!r.ok) throw new Error('multipart failed ' + r.status);
+          const j = await r.json(); return j.url;
+        }
+      }
+
+      async function uploadVideoSourceIfAny(initUrlCandidate) {
+        try{
+          if (videoUseInit && videoUseInit.checked && initUrlCandidate) return initUrlCandidate;
+          const f = (videoSourceFile && videoSourceFile.files && videoSourceFile.files[0]) ? videoSourceFile.files[0] : null;
+          if (!f) return null;
+          try {
+            const up = await postJson(`${API_BASE}/v1/upload-url`, { key: undefined, contentType: f.type || 'application/octet-stream' });
+            const putRes = await fetch(up.putUrl, { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+            if (!putRes.ok) throw new Error('upload failed ' + putRes.status);
+            return up.publicUrl;
+          } catch (_e) {
+            const fd = new FormData(); fd.append('file', f, f.name || 'upload.bin');
+            const r = await fetch(`${API_BASE}/v1/upload`, { method: 'POST', headers: { 'X-API-Key': API_KEY }, body: fd });
+            if (!r.ok) throw new Error('multipart failed ' + r.status);
+            const j = await r.json(); return j.url;
+          }
+        }catch(_){ return null }
+      }
+      async function getJson(url) {
+        const res = await fetch(url, { headers: headers() });
+        if (!res.ok) {
+          try {
+            const ra = res.headers.get('Retry-After');
+            if (res.status === 429 && ra) showToast(`Rate limited. Retry after ${ra}s`, { type: 'error' });
+            else showToast('Request failed: ' + res.status, { type:'error' });
+          } catch(_) {}
+          throw new Error('HTTP ' + res.status);
+        }
+        return res.json();
+      }
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+      function mapModel(v){
+        const m = String(v || '').toLowerCase();
+        if (m.includes('refiner')) return 'sdxl-refiner';
+        if (m.includes('photoreal')) return 'photoreal-xl';
+        if (m.includes('anime')) return 'anime-xl';
+        return 'sdxl-base';
+      }
+      function mapAR(v){
+        const s = String(v || '').split(' ')[0];
+        return ['1:1','16:9','9:16','3:2','2:3'].includes(s) ? s : '1:1';
+      }
+
+      async function pollJob(id){
+        const st = await getJson(`${API_BASE}/v1/jobs/${id}?signed=1&ttl=900`);
+        return st;
+      }
+
+      function subscribeJob(id, onUpdate){
+        try{
+          const es = new EventSource(`${API_BASE}/v1/jobs/${id}/stream`);
+          es.onmessage = (e) => { try{ onUpdate(JSON.parse(e.data)); }catch(_){} };
+          es.onerror = () => { es.close(); };
+          return es;
+        }catch(_){ return null }
+      }
+
+      function ensureEditButtons(){
+        if (document.getElementById('editBtns')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'editBtns';
+        wrap.style.display = 'flex';
+        wrap.style.gap = '8px';
+        const mk = (id, label) => { const b = document.createElement('button'); b.id = id; b.className='btn-ghost'; b.textContent = label; return b; };
+        const bUpscale = mk('btnUpscale','Upscale 4x');
+        const bRemBG = mk('btnRemBG','Remove BG');
+        const bFace = mk('btnFace','Restore Face');
+        const bCaption = mk('btnCaption','Caption');
+        const bDownload = mk('btnDownload','Download');
+        const bCancel = mk('btnCancel','Cancel Job');
+        wrap.append(bUpscale,bRemBG,bFace,bCaption,bDownload,bCancel);
+        resultMeta.appendChild(wrap);
+
+        bUpscale.addEventListener('click', async () => {
+          const url = resultImg.getAttribute('src'); if (!url) return;
+          const j = await postJson(`${API_BASE}/v1/edit/upscale`, { imageUrl: url, scale: 4 });
+          await pollJob(j.id);
+          const st = await getJson(`${API_BASE}/v1/jobs/${j.id}`);
+          if (st.outputUrl) resultImg.src = st.outputUrl;
+        });
+        bRemBG.addEventListener('click', async () => {
+          const url = resultImg.getAttribute('src'); if (!url) return;
+          const j = await postJson(`${API_BASE}/v1/edit/remove-bg`, { imageUrl: url });
+          await pollJob(j.id);
+          const st = await getJson(`${API_BASE}/v1/jobs/${j.id}`);
+          if (st.outputUrl) resultImg.src = st.outputUrl;
+        });
+        bFace.addEventListener('click', async () => {
+          const url = resultImg.getAttribute('src'); if (!url) return;
+          const j = await postJson(`${API_BASE}/v1/edit/restore-face`, { imageUrl: url });
+          await pollJob(j.id);
+          const st = await getJson(`${API_BASE}/v1/jobs/${j.id}`);
+          if (st.outputUrl) resultImg.src = st.outputUrl;
+        });
+        bCaption.addEventListener('click', async () => {
+          const url = resultImg.getAttribute('src'); if (!url) return;
+          const j = await postJson(`${API_BASE}/v1/edit/caption`, { imageUrl: url });
+          const st = await pollJob(j.id);
+          if (captionChip){
+            captionChip.style.display = 'inline-flex';
+            captionChip.querySelector('strong').textContent = st.caption || 'generated';
+          }
+        });
+        bDownload.addEventListener('click', async () => {
+          const url = resultImg.getAttribute('src'); if (!url) return;
+          const a = document.createElement('a');
+          a.href = url; a.download = 'epiphany.png';
+          document.body.appendChild(a); a.click(); a.remove();
+        });
+        bCancel.addEventListener('click', async () => {
+          if (!window.lastJobId) return;
+          try { await postJson(`${API_BASE}/v1/jobs/${window.lastJobId}/cancel`, {}); } catch {}
+        });
+      }
+
+      function syncI2iDisabled(){
+        const hasInit = !!(initFile && initFile.files && initFile.files[0]);
+        if (i2iStrength) i2iStrength.disabled = !hasInit;
+      }
+      initFile?.addEventListener('change', () => { syncI2iDisabled(); if (i2iStrengthVal && i2iStrength) i2iStrengthVal.textContent = Number(i2iStrength.value).toFixed(2) });
+      i2iStrength?.addEventListener('input', () => { if (i2iStrengthVal) i2iStrengthVal.textContent = Number(i2iStrength.value).toFixed(2) });
+      syncI2iDisabled();
+
+      async function onGenerate(){
+        try {
+          const unsafe = /(nsfw|nude|nudity|explicit|adult)/i.test(String(promptEl.value||''))
+          if (Number(modeRange.value||0) === 0 && unsafe) { showToast('Prompt not allowed in Safe mode', { type:'error' }); return }
+          ensureEditButtons();
+          resultBody.innerHTML = '<div class="result-placeholder">Generating…</div>';
+          const initUrl = await uploadInitIfAny().catch(()=>null);
+          const maskUrl = await uploadMaskIfAny().catch(()=>null);
+          let controlnet = undefined;
+          if (cnEnable && cnEnable.checked) {
+            controlnet = { type: (cnType && cnType.value) || 'canny', strength: cnStrength ? Number(cnStrength.value) : 1, imageUrl: initUrl || undefined };
+          }
+          const body = {
+            prompt: String(promptEl.value || '').slice(0,2000),
+            mode: Number(modeRange.value || 0),
+            stylePreset: styleEl.value && styleEl.value.startsWith('—') ? undefined : styleEl.value,
+            aspect: mapAR(arEl.value),
+            steps: Number(stepsEl.value || 28),
+            cfg: Number(cfgEl.value || 6.5),
+            seed: seedEl.value ? Number(seedEl.value) : null,
+            modelId: mapModel(modelEl.value),
+            preview: false,
+            initImageUrl: initUrl || undefined,
+            maskUrl: maskUrl || undefined,
+            controlnet,
+            strength: (!controlnet && initUrl && i2iStrength) ? Number(i2iStrength.value) : undefined,
+          };
+          const j = await postJson(`${API_BASE}/v1/generate/image`, body);
+          window.lastJobId = j.id;
+          let done = false;
+          const es = subscribeJob(j.id, (ev) => {
+            if (ev.progress != null) {
+              resultBody.innerHTML = `<div class=\"result-placeholder\">Progress: ${ev.progress}%</div>`;
+            }
+            if (ev.done && !done) { done = true; }
+          });
+          const st = await pollJob(j.id);
+          if (es) es.close();
+          if (st.outputUrl){
+            resultBody.innerHTML = '';
+            resultImg.src = st.outputUrl;
+            applySafetyBlur(st.safety);
+            resultBody.appendChild(resultStack);
+            if (st.explainId) { await loadExplain(st.explainId); }
+            syncExplain();
+            if (Array.isArray(st.previewUrls) && st.previewUrls.length) {
+              const pwrap = document.createElement('div'); pwrap.style.display='flex'; pwrap.style.gap='6px'; pwrap.style.marginTop='8px';
+              for (const p of st.previewUrls) { const im = document.createElement('img'); im.src = p; im.style.width='64px'; im.style.height='64px'; im.style.objectFit='cover'; im.style.border='1px solid #26262a'; im.style.borderRadius='6px'; pwrap.appendChild(im); }
+              resultBody.appendChild(pwrap);
+            }
+            if (historyList){
+              const li = document.createElement('li'); li.className='history-item';
+              const a = document.createElement('a'); a.href = st.outputUrl; a.target = '_blank'; a.rel='noreferrer'; a.textContent = body.prompt.slice(0,80) || 'result';
+              li.appendChild(a);
+              if (st.explainId){
+                const ex = document.createElement('a'); ex.href = `/explain/${st.explainId}`; ex.textContent = ' explain'; ex.target = '_blank'; ex.rel = 'noreferrer'; li.appendChild(ex)
+              }
+            }
+          }
+        } catch (err) {
+          console.error('generation failed', err);
+        }
+      }
+
+      async function onGenerateVideo(){
+        try{
+          const unsafe = /(nsfw|nude|nudity|explicit|adult)/i.test(String(promptEl.value||''))
+          if (Number(modeRange.value||0) === 0 && unsafe) { showToast('Prompt not allowed in Safe mode', { type:'error' }); return }
+          resultBody.innerHTML = '<div class="result-placeholder">Generating video…</div>';
+          const initUrl = await uploadInitIfAny().catch(()=>null);
+          const sourceUrl = await uploadVideoSourceIfAny(initUrl).catch(()=>null);
+          const body = {
+            prompt: String(promptEl.value || '').slice(0,2000),
+            mode: Number(modeRange.value || 0),
+            fps: Number((fpsSelect && fpsSelect.value) || 12),
+            resolution: String((resSelect && resSelect.value) || '576p'),
+            durationSec: Number((durationSelect && durationSelect.value) || 4),
+            sourceImageUrl: sourceUrl || undefined,
+            stylize: !!(videoStylize && videoStylize.checked),
+            modelId: String((videoModelSelect && (videoModelSelect as any).value) || '' ) || undefined,
+          };
+          const j = await postJson(`${API_BASE}/v1/generate/video`, body);
+          window.lastJobId = j.id;
+          const es = subscribeJob(j.id, (ev) => {
+            if (ev.progress != null) {
+              resultBody.innerHTML = `<div class=\"result-placeholder\">Progress: ${ev.progress}%</div>`;
+            }
+          });
+          const st = await pollJob(j.id);
+          if (es) es.close();
+          if (st.outputUrl){
+            resultBody.innerHTML = '';
+            const v = document.createElement('video'); v.src = st.outputUrl; v.controls = true; v.style.width='100%';
+            resultBody.appendChild(v);
+            const dlWrap = document.createElement('div'); dlWrap.style.marginTop = '8px';
+            const a = document.createElement('a'); a.href = st.outputUrl; a.textContent = 'Download'; a.target = '_blank'; a.rel = 'noreferrer'; a.className = 'btn-ghost';
+            dlWrap.appendChild(a);
+            resultBody.appendChild(dlWrap);
+          }
+        }catch(e){ try{ showToast('Video failed', { type:'error' }) }catch(_){} }
+      }
+    })();
+  </script>
